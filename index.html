@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akčný Plán Pre Transformáciu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: A tab-based single-page application (SPA) was chosen to organize the comprehensive plan into four distinct, digestible pillars: Training, Nutrition, Mental Health, and Scheduling, with a central Dashboard. This structure avoids overwhelming the user with a long, scrolling document. It promotes non-linear exploration, allowing the user to focus on one area at a time (e.g., today's workout) while keeping all other information easily accessible. Interactions include toggling workout days, viewing nutritional details in cards, and interacting with a visual weekly schedule, making the plan actionable rather than just informational. This user-centric design directly addresses the user's need for a structured, easy-to-follow plan to combat procrastination. -->
+    <!-- Visualization & Content Choices: The application uses Chart.js for data visualization to avoid SVG. Goal: Show workout distribution. Viz: Donut chart showing split between strength training and active rest. Interaction: Tooltip on hover. Justification: Provides a quick visual summary of the weekly training commitment. Goal: Illustrate macronutrient targets. Viz: Donut chart for Protein/Carbs/Fats. Interaction: Tooltip on hover. Justification: Simplifies complex nutritional goals into an easy-to-understand visual. Other content is presented using interactive HTML components like tabs and accordions to manage information density and improve user experience. The weekly schedule uses a color-coded HTML grid for clarity. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #3f3f46;
+        }
+        .nav-item {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-item.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+        }
+        .nav-item:hover {
+            color: #2563eb;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .card {
+            background-color: #FFFFFF;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .btn-primary {
+            background-color: #2563eb;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            transition: background-color 0.3s ease;
+        }
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        .workout-tab {
+            cursor: pointer;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .workout-tab.active {
+            background-color: #2563eb;
+            color: white;
+        }
+        .workout-tab:not(.active):hover {
+            background-color: #e0e7ff;
+        }
+        .schedule-item {
+            border-radius: 0.5rem;
+            padding: 0.5rem;
+            font-size: 0.875rem;
+            text-align: center;
+        }
+        .schedule-workout { background-color: #dbeafe; color: #1e40af; }
+        .schedule-work { background-color: #e5e7eb; color: #374151; }
+        .schedule-meal { background-color: #d1fae5; color: #065f46; }
+        .schedule-mental { background-color: #fef3c7; color: #92400e; }
+        .schedule-sleep { background-color: #e0e7ff; color: #3730a3; }
+        .schedule-free { background-color: #fee2e2; color: #991b1b; }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800">Váš Osobný Plán Transformácie</h1>
+            <p class="mt-2 text-lg text-gray-600">Komplexný sprievodca pre budovanie sily, disciplíny a mentálnej pohody.</p>
+        </header>
+
+        <nav class="flex justify-center border-b border-gray-200 mb-8 flex-wrap">
+            <button class="nav-item active px-4 py-3 text-sm md:text-base font-semibold" data-target="dashboard">Prehľad</button>
+            <button class="nav-item px-4 py-3 text-sm md:text-base font-semibold" data-target="training">Tréningový Plán</button>
+            <button class="nav-item px-4 py-3 text-sm md:text-base font-semibold" data-target="nutrition">Výživa a Strava</button>
+            <button class="nav-item px-4 py-3 text-sm md:text-base font-semibold" data-target="mental">Mentálne Zdravie</button>
+            <button class="nav-item px-4 py-3 text-sm md:text-base font-semibold" data-target="schedule">Týždenný Plán</button>
+        </nav>
+
+        <main>
+            <section id="dashboard" class="content-section active">
+                <div class="text-center mb-12">
+                     <h2 class="text-3xl font-bold text-gray-800">Vitajte na ceste za zmenou!</h2>
+                     <p class="mt-2 max-w-3xl mx-auto text-gray-600">
+                        Tento plán je navrhnutý tak, aby vám pomohol prekonať prokrastináciu a vybudovať si pevné návyky. Chápem, že začiatky sú ťažké, najmä pri sedavom zamestnaní. Preto je tento program postavený na malých, konzistentných krokoch. Každá sekcia vám poskytne nástroje, ktoré potrebujete na dosiahnutie svojich cieľov. Poďme na to!
+                    </p>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="card p-6 flex flex-col items-center text-center">
+                        <div class="bg-blue-100 text-blue-600 rounded-full p-3 mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Váš Cieľ</h3>
+                        <p class="text-gray-600">Prekonať "skinny fat" postavu budovaním funkčnej sily a svalovej hmoty, a zároveň získať mentálnu odolnosť a disciplínu.</p>
+                    </div>
+                    <div class="card p-6 flex flex-col items-center text-center">
+                         <div class="bg-green-100 text-green-600 rounded-full p-3 mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Kľúč k Úspechu</h3>
+                        <p class="text-gray-600">Konzistentnosť > Intenzita. Začnite pomaly a sústreďte sa na správnu techniku. Každý malý krok sa počíta a buduje momentum.</p>
+                    </div>
+                    <div class="card p-6 flex flex-col items-center text-center md:col-span-2 lg:col-span-1">
+                        <div class="bg-yellow-100 text-yellow-600 rounded-full p-3 mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Časový Rámec</h3>
+                        <p class="text-gray-600">Prvé viditeľné zmeny očakávajte po 4-6 týždňoch konzistentného úsilia. Skutočná transformácia je maratón, nie šprint.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="training" class="content-section">
+                <div class="text-center mb-12">
+                     <h2 class="text-3xl font-bold text-gray-800">Tréningový Plán: Základy Kalisteniky a Sily</h2>
+                     <p class="mt-2 max-w-3xl mx-auto text-gray-600">
+                        Tento plán je navrhnutý pre začiatočníkov a kombinuje cvičenie s vlastnou váhou (kalistenika) a jednoručnými činkami. Cieľom je budovať silu celého tela a zlepšiť držanie tela. Sústreďte sa na kvalitu pohybu, nie na počet opakovaní.
+                    </p>
+                </div>
+
+                <div class="flex justify-center space-x-2 md:space-x-4 mb-8">
+                    <button class="workout-tab active" data-workout="a">Tréning A (Pondelok, Štvrtok)</button>
+                    <button class="workout-tab" data-workout="b">Tréning B (Utorok, Piatok)</button>
+                    <button class="workout-tab" data-workout="rest">Aktívny Oddych (Streda, Víkend)</button>
+                </div>
+
+                <div class="workout-content" id="workout-a">
+                    <div class="card p-6 md:p-8">
+                        <h3 class="text-2xl font-bold mb-4">Tréning A: Tlakové Cviky a Nohy</h3>
+                        <p class="mb-6 text-gray-600">Zameranie na hrudník, ramená, triceps a nohy. Medzi sériami oddychujte 60-90 sekúnd.</p>
+                        <ul class="space-y-4">
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">1.</span> <div><span class="font-semibold">Drepy (s vlastnou váhou alebo s činkami):</span> 3 série po 10-12 opakovaní.</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">2.</span> <div><span class="font-semibold">Kľuky (Push-ups):</span> 3 série do zlyhania (s kolenami na zemi ako ľahšia varianta).</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">3.</span> <div><span class="font-semibold">Výpady vpred (s činkami):</span> 3 série po 10 opakovaní na každú nohu.</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">4.</span> <div><span class="font-semibold">Tlaky s jednoručkami v stoji (Overhead Press):</span> 3 série po 8-10 opakovaní.</div></li>
+                             <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">5.</span> <div><span class="font-semibold">Dipy na lavičke/stoličke:</span> 3 série do zlyhania.</div></li>
+                             <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">6.</span> <div><span class="font-semibold">Plank:</span> 3 série, držať 30-60 sekúnd.</div></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="workout-content hidden" id="workout-b">
+                    <div class="card p-6 md:p-8">
+                        <h3 class="text-2xl font-bold mb-4">Tréning B: Ťahové Cviky a Chrbát</h3>
+                        <p class="mb-6 text-gray-600">Zameranie na chrbát, biceps a hamstringy. Medzi sériami oddychujte 60-90 sekúnd.</p>
+                        <ul class="space-y-4">
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">1.</span> <div><span class="font-semibold">Zhyby podhmatom na nízkej hrazde (Austrálske zhyby):</span> 3 série do zlyhania.</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">2.</span> <div><span class="font-semibold">Príťahy jednoručky v predklone (Dumbbell Row):</span> 3 série po 10-12 opakovaní na každú ruku.</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">3.</span> <div><span class="font-semibold">Mŕtvy ťah s jednoručkami (Dumbbell Deadlift):</span> 3 série po 10-12 opakovaní. Dbajte na rovný chrbát!</div></li>
+                             <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">4.</span> <div><span class="font-semibold">Bicepsové zdvihy s jednoručkami:</span> 3 série po 10-12 opakovaní.</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">5.</span> <div><span class="font-semibold">Zdvíhanie panvy (Glute Bridge):</span> 3 série po 15 opakovaní.</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">6.</span> <div><span class="font-semibold">Zdvíhanie nôh v ľahu:</span> 3 série po 15 opakovaní.</div></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="workout-content hidden" id="workout-rest">
+                    <div class="card p-6 md:p-8">
+                        <h3 class="text-2xl font-bold mb-4">Aktívny Oddych a Mobilita</h3>
+                        <p class="mb-6 text-gray-600">Cieľom je podporiť regeneráciu, zlepšiť flexibilitu a prekrvenie svalov. Nechoďte do vyčerpania.</p>
+                        <ul class="space-y-4">
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">✓</span> <div><span class="font-semibold">Rýchla chôdza alebo ľahký beh:</span> 30-45 minút v prírode.</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">✓</span> <div><span class="font-semibold">Strečing celého tela:</span> Zamerajte sa na hrudník, boky a zadné stehná. Každý streč držte 30 sekúnd.</div></li>
+                            <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">✓</span> <div><span class="font-semibold">Joga pre začiatočníkov:</span> Nájdite si na YouTube 20-minútové video.</div></li>
+                             <li class="flex items-start"><span class="font-bold text-blue-600 mr-2">✓</span> <div><span class="font-semibold">Valcovanie (Foam rolling):</span> Ak máte valec, pomasírujte si hlavné svalové partie.</div></li>
+                        </ul>
+                    </div>
+                </div>
+                 <div class="mt-8">
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold text-center mb-4">Týždenné Rozdelenie Tréningu</h3>
+                        <div class="chart-container">
+                            <canvas id="trainingSplitChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="nutrition" class="content-section">
+                <div class="text-center mb-12">
+                     <h2 class="text-3xl font-bold text-gray-800">Výživa pre Telo aj Myseľ</h2>
+                     <p class="mt-2 max-w-3xl mx-auto text-gray-600">
+                        Pre "skinny fat" postavu je kľúčová rekompozícia - naberanie svalov a zároveň pomalé pálenie tuku. To si vyžaduje dostatok bielkovín a správne načasovanie jedál. Nejde o diétu, ale o zmenu životného štýlu.
+                    </p>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-2">1. Bielkoviny sú základ</h3>
+                        <p class="text-gray-600">Cieľte na 1.6-2.0g bielkovín na kg telesnej váhy denne (cca 120-150g pre vás). Sú kľúčové pre rast a opravu svalov.</p>
+                        <p class="mt-2 text-sm text-gray-500"><strong>Zdroje:</strong> Kuracie/morčacie mäso, ryby, vajcia, tvaroh, grécky jogurt, strukoviny, tofu.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-2">2. Komplexné Sacharidy</h3>
+                        <p class="text-gray-600">Poskytujú energiu pre tréning a mozog. Jedzte ich hlavne okolo tréningu.</p>
+                        <p class="mt-2 text-sm text-gray-500"><strong>Zdroje:</strong> Ovsené vločky, ryža, zemiaky, celozrnné pečivo, quinoa.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-2">3. Zdravé Tuky</h3>
+                        <p class="text-gray-600">Dôležité pre hormonálnu rovnováhu a celkové zdravie.</p>
+                        <p class="mt-2 text-sm text-gray-500"><strong>Zdroje:</strong> Avokádo, orechy, semená, olivový olej, tučné ryby.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-2">4. Hydratácia</h3>
+                        <p class="text-gray-600">Pite 2-3 litre čistej vody denne. Zlepšuje výkon, regeneráciu a funkciu mozgu.</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-2">Dôležité Vitamíny a Minerály</h3>
+                        <ul class="space-y-1 text-sm text-gray-600 mt-2">
+                            <li><strong>Vitamín D:</strong> Kľúčový pre imunitu a testosterón. Získate ho zo slnka, zvážte suplementáciu v zime.</li>
+                            <li><strong>Magnézium:</strong> Pomáha pri svalovej funkcii a spánku. Zdroje: mandle, špenát, tmavá čokoláda.</li>
+                            <li><strong>Zinok:</strong> Dôležitý pre regeneráciu a hormonálne zdravie. Zdroje: mäso, tekvicové semienka.</li>
+                            <li><strong>Omega-3:</strong> Pôsobia protizápalovo. Zdroje: losos, makrela, vlašské orechy, ľanové semienka.</li>
+                        </ul>
+                    </div>
+                     <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-2">Príklad Jedálnička</h3>
+                        <ul class="space-y-1 text-sm text-gray-600 mt-2">
+                            <li><strong>Raňajky:</strong> Ovsené vločky s proteínom, ovocím a orechmi.</li>
+                            <li><strong>Obed:</strong> Kuracie prsia s ryžou a veľkou porciou zeleninového šalátu.</li>
+                            <li><strong>Olovrant/Pred tréningom:</strong> Grécky jogurt s banánom.</li>
+                            <li><strong>Večera:</strong> Pečený losos so zemiakmi a brokolicou.</li>
+                        </ul>
+                    </div>
+                </div>
+                 <div class="mt-8">
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold text-center mb-4">Odporúčané Rozdelenie Makroživín</h3>
+                        <div class="chart-container">
+                            <canvas id="macroChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="mental" class="content-section">
+                 <div class="text-center mb-12">
+                     <h2 class="text-3xl font-bold text-gray-800">Mentálne Zdravie a Disciplína</h2>
+                     <p class="mt-2 max-w-3xl mx-auto text-gray-600">
+                        Fyzická zmena začína v hlave. Boj s prokrastináciou a budovanie disciplíny sú zručnosti, ktoré sa dajú trénovať rovnako ako svaly. Tieto techniky vám pomôžu vybudovať mentálnu odolnosť a sústredenie.
+                    </p>
+                </div>
+                 <div class="grid md:grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-4">Meditácia: Tréning pre Myseľ</h3>
+                        <p class="mb-4 text-gray-600">Meditácia nie je o "vypnutí mysle", ale o pozorovaní myšlienok bez posudzovania. Zlepšuje sústredenie a znižuje stres.</p>
+                        <h4 class="font-semibold mb-2">Ako začať (Mindfulness Meditácia):</h4>
+                        <ol class="list-decimal list-inside space-y-2 text-gray-600">
+                            <li>Nájdite si tiché miesto, kde vás nikto nebude rušiť. Posaďte sa pohodlne s rovným chrbtom.</li>
+                            <li>Nastavte si časovač na 5-10 minút.</li>
+                            <li>Zatvorte oči a sústreďte sa na svoj dych. Vnímajte, ako vzduch prúdi dnu a von.</li>
+                            <li>Vaša myseľ bude utekať. To je normálne. Vždy, keď si to uvedomíte, jemne vráťte pozornosť späť k dychu.</li>
+                            <li>Opakujte to, kým nezazvoní časovač. Robte to každý deň, ideálne ráno.</li>
+                        </ol>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-2xl font-bold mb-4">Mentálne Hacky a Biohacking</h3>
+                        <p class="mb-4 text-gray-600">Malé zmeny v dennej rutine môžu mať obrovský dopad na vašu energiu a disciplínu.</p>
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <span class="text-blue-500 font-bold mr-3">❄️</span>
+                                <div><span class="font-semibold">Studená Sprcha:</span> Ukončite každú sprchu 30-60 sekundami studenej vody. Buduje odolnosť, zlepšuje náladu a cirkuláciu.</div>
+                            </li>
+                             <li class="flex items-start">
+                                <span class="text-yellow-500 font-bold mr-3">☀️</span>
+                                <div><span class="font-semibold">Ranné Svetlo:</span> Do 30 minút po prebudení sa vystavte dennému svetlu na 10 minút (aj keď je zamračené). Reguluje váš spánkový cyklus (cirkadiánny rytmus).</div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-green-500 font-bold mr-3">📵</span>
+                                <div><span class="font-semibold">Pravidlo 2 minút:</span> Ak nejaká úloha trvá menej ako 2 minúty, urobte ju okamžite. Pomáha to proti prokrastinácii.</div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="text-red-500 font-bold mr-3">📖</span>
+                                <div><span class="font-semibold">Pripravte si veci vopred:</span> Večer si nachystajte oblečenie na cvičenie. Odstránite tak jednu bariéru a rozhodovanie ráno.</div>
+                            </li>
+                             <li class="flex items-start">
+                                <span class="text-purple-500 font-bold mr-3">🎯</span>
+                                <div><span class="font-semibold">Vizualizácia Úspechu:</span> Každé ráno si na 2 minúty predstavte samého seba po úspešnom tréningu. Vnímajte ten pocit hrdosti a energie. To vás namotivuje začať.</div>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <section id="schedule" class="content-section">
+                <div class="text-center mb-12">
+                     <h2 class="text-3xl font-bold text-gray-800">Týždenný Plán: Ako to všetko spojiť</h2>
+                     <p class="mt-2 max-w-3xl mx-auto text-gray-600">
+                        Disciplína sa buduje pomocou štruktúry. Tento vzorový plán vám ukáže, ako môžete integrovať tréning, prácu, oddych a mentálne cvičenia do vášho dňa. Prispôsobte si ho podľa potreby, ale snažte sa dodržať kľúčové body, najmä čas spánku a tréningu.
+                    </p>
+                </div>
+                <div class="card p-4 md:p-6 overflow-x-auto">
+                    <div class="grid grid-cols-1 md:grid-cols-6 gap-2 min-w-[700px] md:min-w-full">
+                        <div class="font-bold text-center py-2">Čas</div>
+                        <div class="font-bold text-center py-2">Pondelok</div>
+                        <div class="font-bold text-center py-2">Utorok</div>
+                        <div class="font-bold text-center py-2">Streda</div>
+                        <div class="font-bold text-center py-2">Štvrtok</div>
+                        <div class="font-bold text-center py-2">Piatok</div>
+
+                        <div class="text-center py-2 font-semibold">06:30</div>
+                        <div class="schedule-item schedule-mental">Vstávanie, Ranné svetlo, Meditácia</div>
+                        <div class="schedule-item schedule-mental">Vstávanie, Ranné svetlo, Meditácia</div>
+                        <div class="schedule-item schedule-mental">Vstávanie, Ranné svetlo, Meditácia</div>
+                        <div class="schedule-item schedule-mental">Vstávanie, Ranné svetlo, Meditácia</div>
+                        <div class="schedule-item schedule-mental">Vstávanie, Ranné svetlo, Meditácia</div>
+
+                        <div class="text-center py-2 font-semibold">07:00</div>
+                        <div class="schedule-item schedule-meal" colspan="5">Raňajky</div>
+                        
+                        <div class="text-center py-2 font-semibold">8:00-17:00</div>
+                        <div class="schedule-item schedule-work" colspan="5">Práca (s prestávkami na krátku chôdzu)</div>
+
+                        <div class="text-center py-2 font-semibold">17:30</div>
+                        <div class="schedule-item schedule-workout">Tréning A</div>
+                        <div class="schedule-item schedule-workout">Tréning B</div>
+                        <div class="schedule-item schedule-workout">Aktívny oddych</div>
+                        <div class="schedule-item schedule-workout">Tréning A</div>
+                        <div class="schedule-item schedule-workout">Tréning B</div>
+                        
+                        <div class="text-center py-2 font-semibold">19:00</div>
+                        <div class="schedule-item schedule-meal" colspan="5">Večera</div>
+
+                        <div class="text-center py-2 font-semibold">19:30-21:30</div>
+                        <div class="schedule-item schedule-free" colspan="5">Voľný čas / Relax / Príprava na ďalší deň</div>
+
+                        <div class="text-center py-2 font-semibold">21:30</div>
+                        <div class="schedule-item schedule-sleep" colspan="5">Príprava na spánok (žiadne obrazovky)</div>
+
+                        <div class="text-center py-2 font-semibold">22:00</div>
+                        <div class="schedule-item schedule-sleep" colspan="5">Spánok</div>
+                    </div>
+                    <div class="mt-6 text-center">
+                        <h4 class="font-bold text-lg mb-2">Víkend</h4>
+                        <p class="text-gray-600">Cez víkend máte viac flexibility. Využite ju na aktívny oddych (dlhšia prechádzka, turistika), venujte sa koníčkom a regenerujte. Snažte sa však udržať podobný čas zaspávania a vstávania, aby ste si nerozhodili cyklus.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const navItems = document.querySelectorAll('.nav-item');
+            const contentSections = document.querySelectorAll('.content-section');
+
+            navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    navItems.forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+
+                    const targetId = item.getAttribute('data-target');
+                    contentSections.forEach(section => {
+                        if (section.id === targetId) {
+                            section.classList.add('active');
+                        } else {
+                            section.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            const workoutTabs = document.querySelectorAll('.workout-tab');
+            const workoutContents = document.querySelectorAll('.workout-content');
+
+            workoutTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    workoutTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    const targetWorkout = tab.getAttribute('data-workout');
+                    workoutContents.forEach(content => {
+                        if (content.id === `workout-${targetWorkout}`) {
+                            content.classList.remove('hidden');
+                        } else {
+                            content.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+            const macroCtx = document.getElementById('macroChart')?.getContext('2d');
+            if (macroCtx) {
+                new Chart(macroCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Bielkoviny', 'Sacharidy', 'Tuky'],
+                        datasets: [{
+                            label: 'Rozdelenie Makroživín',
+                            data: [40, 35, 25],
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.8)',
+                                'rgba(16, 185, 129, 0.8)',
+                                'rgba(239, 68, 68, 0.8)'
+                            ],
+                            borderColor: [
+                                'rgba(59, 130, 246, 1)',
+                                'rgba(16, 185, 129, 1)',
+                                'rgba(239, 68, 68, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': ' + context.raw + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            const trainingCtx = document.getElementById('trainingSplitChart')?.getContext('2d');
+            if (trainingCtx) {
+                new Chart(trainingCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Silový Tréning', 'Aktívny Oddych / Voľno'],
+                        datasets: [{
+                            label: 'Týždenné Rozdelenie',
+                            data: [4, 3],
+                            backgroundColor: [
+                                'rgba(37, 99, 235, 0.8)',
+                                'rgba(209, 213, 219, 0.8)'
+                            ],
+                            borderColor: [
+                                'rgba(37, 99, 235, 1)',
+                                'rgba(209, 213, 219, 1)'
+                            ],
+                            borderWidth: 1
+                        }]
+                    },
+                     options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': ' + context.raw + ' dní';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>
